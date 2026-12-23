@@ -1,0 +1,153 @@
+# Sample workflow for building and deploying a Next.js site to GitHub Pages
+#
+# To get started with Next.js see: https://nextjs.org/docs/getting-started
+#
+name: Deploy Next.js site to Pages
+
+on:
+  # Runs on pushes targeting the default branch
+  push:
+    branches: ["main"]
+
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
+# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  # Build job
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Detect package manager
+        id: detect-package-manager
+        run: |
+          if [ -f "${{ github.workspace }}/yarn.lock" ]; then
+            echo "manager=yarn" >> $GITHUB_OUTPUT
+            echo "command=install" >> $GITHUB_OUTPUT
+            echo "runner=yarn" >> $GITHUB_OUTPUT
+            exit 0
+          elif [ -f "${{ github.workspace }}/package.json" ]; then
+            echo "manager=npm" >> $GITHUB_OUTPUT
+            echo "command=ci" >> $GITHUB_OUTPUT
+            echo "runner=npx --no-install" >> $GITHUB_OUTPUT
+            exit 0
+          else
+            echo "Unable to determine package manager"
+            exit 1
+          fi
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: ${{ steps.detect-package-manager.outputs.manager }}
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+        with:
+          # Automatically inject basePath in your Next.js configuration file and disable
+          # server side image optimization (https://nextjs.org/docs/api-reference/next/image#unoptimized).
+          #
+          # You may remove this line if you want to manage the configuration yourself.
+          static_site_generator: next
+      - name: Restore cache- name: Copy files to another repository (Private/Public)
+  # You may pin to the exact commit or the version.
+  # uses: vinay-ram1999/push-files-to-another-repository@8c52698808f817b7993d16f2f04d4d6bbaede3d8
+  uses: vinay-ram1999/push-files-to-another-repository@v.1.2
+  with:
+    # The files/directories to copy to the destination repository. Can have multiple space-separated filenames and globbing.
+    source-files: 
+    # Name of the destination username/organization
+    destination-username: 
+    # Name of the destination repository
+    destination-repository: 
+    # [Optional] set target branch name for the destination repository.
+    destination-branch: # optional, default is master
+    # [Opitonal] Directory to copy files into in the destination repository
+    destination-directory: # optional, default is .
+    # [Optional] Username for the commit. Defaults to the destination username
+    commit-username: # optional, default is 
+    # Email for the commit- name: Get project item ID from issue
+  # You may pin to the exact commit or the version.
+  # uses: Beastslash/actions-get-project-item-id-from-issue@97ee7a84a6344b7c10e82879be9c456bc002c575
+  uses: Beastslash/actions-get-project-item-id-from-issue@v1.0.2
+  with:
+    # The number of the issue that you want to find the item ID of. Defaults to the triggering issue.
+    github-issue-number: # optional
+    # The name of the issue's repository. Required if github-issue-number is provided.
+    github-issue-repository-name: # optional
+    # The username of the issue's repository owner. Required if github-issue-number is provided.
+    github-issue-repository-owner: # optional
+    # The ID of the issue that you want to find the item ID of.
+    github-issue-id: # optional
+    # The ID of the project that links to the issue.
+    github-project-id: 
+    # If true, the workflow will fail if the issue isn't found; otherwise, the output will be undefined.
+    should-fail-if-issue-not-found: # optional
+    # The ID of your GitHub app. Required if a personal access token is not provided.
+    github-app-id: # optional
+    # A private key of your GitHub app. Required if a personal access token is not provided.
+    github-app-private-key: # optional
+    # The installation ID of the GitHub app. You can get this from checking the URL after hitting configure at https://github.com/{USER or ORGANIZATION}/{REPOSITORY}/settings/installations.
+    github-app-installation-id: # optional
+    # The access token of the GitHub account. Required if GitHub app authentication inputs are not provided.
+    github-personal-access-token: # optional
+    commit-email: 
+    # [Optional] commit message for the output repository. ORIGIN_COMMIT is replaced by the URL@commit in the origin repo
+    commit-message: # optional, default is Update from ORIGIN_COMMIT
+    # Name of the source branch to copy from- name: "Update Notion Page" Action for GitHub Actions
+  # You may pin to the exact commit or the version.
+  # uses: ydataai/update-notion-page@8d4ddda235d9f2102ca7acafb79e5890a6c6d690
+  uses: ydataai/update-notion-page@v1.0.1
+  with:
+    # Notion secret token
+    notion_secret: 
+    # Notion page ID. This input is required if updating a page directly using its id.
+    notion_page_id: # optional
+    # Notion database ID. This input is required if updating a page that is part of a database using a query filter.
+    notion_database_id: # optional
+    # Notion database query filter. This input is required if using a query filter to update a page that is part of a database.
+    notion_database_query_filter: # optional
+    # Notion page properties to be updated.
+    notion_page_update_properties: 
+    source-branch: # default is master
+        uses: actions/cache@v4
+        with:
+          path: |
+            .next/cache
+          # Generate a new cache whenever packages or source files change.
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json', '**/yarn.lock') }}-${{ hashFiles('**.[jt]s', '**.[jt]sx') }}
+          # If source files changed but packages didn't, rebuild from a prior cache.
+          restore-keys: |
+            ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json', '**/yarn.lock') }}-
+      - name: Install dependencies
+        run: ${{ steps.detect-package-manager.outputs.manager }} ${{ steps.detect-package-manager.outputs.command }}
+      - name: Build with Next.js
+        run: ${{ steps.detect-package-manager.outputs.runner }} next build
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./out
+
+  # Deployment job
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
